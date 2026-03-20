@@ -1,61 +1,163 @@
- Secure Drop API
-A robust, containerized "Secure Drop" service built with Laravel 11, designed for high scalability and security. This service allows users to store sensitive strings (passwords, API keys) that are encrypted at rest and "burned" (permanently deleted) immediately after the first read.
+# 🚀 Secure Drop DevOps
 
-Live Demo: http://3.90.33.65
-API Documentation: 3.90.33.65
+A production-ready, containerized Secure Drop API built with Laravel 11, Docker, Traefik, and a full CI/CD pipeline.
 
-🚀 Quick Start (Local Development)
-The project is designed for a one-command setup. Ensure you have Docker installed, then run:
-bash
+This service allows users to securely share sensitive data (e.g., passwords, API keys) via a unique link that is **encrypted at rest** and **permanently deleted after a single read**.
 
-docker compose up -d
+---
+
+## 🌐 Live Demo
+
+- **Application:** http://3.90.33.65  
+- **API Docs:** http://3.90.33.65/docs  
+
+---
+
+## 🔐 Core Features
+
+- 🔒 AES-256 encryption using Laravel Crypt
+- 🔑 UUID-based secret identifiers (non-sequential)
+- 🔥 Burn-after-read (one-time access)
+- ⏳ Optional TTL (time-to-live)
+- 📦 Fully containerized (Docker multi-stage build)
+- 🌐 Reverse proxy with Traefik
+- ❤️ Health checks for service readiness
+- 📄 Auto-generated API documentation (Scribe)
+- ⚙️ CI/CD pipeline with GitHub Actions
+- ☁️ Automated deployment to AWS EC2
+
+---
+
+## 🏗️ Architecture
 
 
-Use code with caution.
+Client → Traefik → Nginx → Laravel (PHP-FPM) → MySQL
 
-Post-Installation Steps:
-Install dependencies: docker compose exec app composer install
-Generate Key: docker compose exec app php artisan key:generate
-Run Migrations: docker compose exec app php artisan migrate
 
-The app will be available at http://secure-drop.localhost.
+---
 
-🏗️ Architectural Decisions
-1. Backend: Service-Repository Pattern
-Following the Strict Separation of Concerns requirement, the business logic is decoupled from the data access layer:
-SecretRepository: Handles all Eloquent queries and database interactions.
-SecretService: Manages business logic, including UUID generation, AES-256 encryption, and the "Burn-on-Read" validation logic.
-SecretController: A slim controller that handles request validation and returns JSON responses.
+## 🚀 Quick Start (Local Development)
 
-2. DevOps: Multi-File Docker Strategy
-To mirror a professional production environment, I implemented a three-file Docker Compose strategy:
-docker-compose.yml: Defines the base service structure (Nginx, App, MySQL, Traefik).
-docker-compose.override.yml: Optimized for local development with bind mounts and build: . instructions.
-docker-compose.prod.yml: Optimized for AWS deployment with Restart Policies and pre-built images from Docker Hub.
+### 1. Clone the repository
 
-3. Orchestration: Traefik Reverse Proxy
-Instead of exposing Laravel directly, the application sits behind Traefik.
-Routing is handled dynamically via Docker Labels on the Nginx container.
-Health Checks are implemented to ensure the MySQL and PHP-FPM services are fully "Healthy" before Traefik routes any traffic to them.
+```bash
+git clone https://github.com/NihiGabriel/jr-devops.git
+cd secure-drop
+2. Start containers
+docker compose up -d --build
+3. Run setup commands
+docker compose exec app composer install
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate
+4. Access services
+
+App: http://secure-drop.localhost
+
+API Docs: http://secure-drop.localhost/docs
+
+Traefik Dashboard: http://localhost:8080
+
+📂 Project Structure
+app/
+├── Services/
+├── Repositories/
+├── Interfaces/
+
+docker/
+├── nginx/
+├── traefik/
+
+.github/workflows/
+├── main.yml
+🧠 Architectural Decisions
+1. Service-Repository Pattern
+
+To enforce strict separation of concerns:
+
+SecretRepository → Handles database interactions
+
+SecretService → Handles business logic (encryption, burn-after-read)
+
+SecretController → Handles HTTP requests/responses
+
+2. Multi-File Docker Strategy
+
+docker-compose.yml → Base services (Nginx, App, MySQL, Traefik)
+
+docker-compose.override.yml → Local development (bind mounts, build context)
+
+docker-compose.prod.yml → Production (pre-built images, restart policies)
+
+3. Reverse Proxy (Traefik)
+
+Dynamic routing via Docker labels
+
+Centralized traffic management
+
+Decouples infrastructure from application
+
+4. Health Checks
+
+Ensures services are ready before receiving traffic
+
+Improves reliability and fault tolerance
+
 🔒 Security Features
-Encryption at Rest: All secret content is encrypted using Laravel's Crypt facade before being stored in the database.
-Non-Sequential IDs: Uses UUID v4 to prevent ID enumeration attacks.
-Non-Root Execution: The Docker container runs as a dedicated app user (UID 1000) to minimize the attack surface.
-Multi-Stage Builds: The production image is built using a multi-stage process to keep the final footprint small and secure.
-🛠️ CI/CD Pipeline
-The project uses GitHub Actions for a complete CI/CD lifecycle:
-Lint & Style: Runs Laravel Pint to ensure PSR-12 compliance.
-Automated Testing: Executes Feature tests (PHPUnit) to verify the "Burn-on-Read" logic.
-Docker Build & Push: Builds the production image and pushes it to Docker Hub.
-Automated Deployment: Connects to the AWS VPS via SSH, pulls the latest image, runs migrations, and clears the configuration cache.
 
-Required Secrets for CI/CD:
-DOCKER_USERNAME / DOCKER_PASSWORD
-SSH_HOST / SSH_USERNAME
-SSH_PRIVATE_KEY / SSH_PASSPHRASE
+Encryption at rest using Laravel Crypt
 
-📖 API Documentation
-The API is fully documented using Scribe.
-POST /api/v1/secrets: Store a secret with an optional ttl (minutes).
-GET /api/v1/secrets/{uuid}: Retrieve the decrypted secret and trigger the permanent deletion.
-Access the interactive docs at: /docs
+UUID v4 prevents ID enumeration
+
+Burn-after-read ensures data is not reusable
+
+Containers run as non-root user (UID 1000)
+
+Multi-stage Docker builds reduce attack surface
+
+Docker image scanning via CI pipeline
+
+🔄 CI/CD Pipeline
+
+Implemented using GitHub Actions:
+
+Code linting (Laravel Pint)
+
+Automated tests (PHPUnit)
+
+Docker image build with caching
+
+Security scanning (Trivy)
+
+Push to Docker Hub
+
+Automated deployment to AWS EC2 via SSH
+
+☁️ Deployment
+
+The application is deployed on AWS EC2 using Docker Compose.
+
+Deployment Flow
+GitHub Push → Build → Scan → Push Image → SSH → Deploy
+📖 API Endpoints
+Create Secret
+POST /api/v1/secrets
+{
+  "secret": "my-password",
+  "ttl": 10
+}
+Retrieve Secret
+GET /api/v1/secrets/{uuid}
+
+Returns decrypted secret
+
+Immediately deletes it (burn-after-read)
+
+📄 API Documentation
+
+Auto-generated using Scribe:
+
+/docs
+👨‍💻 Author
+
+Gabriel Nihi
+DevOps & Backend Engineer
